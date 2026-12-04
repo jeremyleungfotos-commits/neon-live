@@ -1,5 +1,5 @@
 import { receiveOutput } from '../tablet/output-sync.js'
-import { connectRemoteOutput, parsePairing } from '../tablet/remote-output.js'
+import { connectRemoteOutput, parsePairing } from '../tablet/remote-output.js?v=pairing-2'
 
 const get = id => document.getElementById(id)
 const stage = get('stage')
