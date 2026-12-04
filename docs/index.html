@@ -14,6 +14,7 @@
   <div class="wrap">
     <a class="brand" href="./"><img src="icon.png" width="32" height="32" alt="">NEON <strong>LIVE</strong></a>
     <nav aria-label="Main navigation">
+      <a href="tablet/">Tablet player</a>
       <a href="#setup">Setup</a>
       <a href="https://github.com/jeremyleungfotos-commits/neon-live">GitHub</a>
     </nav>
@@ -25,7 +26,8 @@
       <h1>Live visuals.<br><em>One dashboard.</em></h1>
       <p>Build your playlist, cue the next clip, and control the projector from an iPad or laptop. Media plays from the local host, so the show can continue when the controller disconnects.</p>
       <div class="buttons">
-        <a class="primary" href="https://github.com/jeremyleungfotos-commits/neon-live/archive/refs/heads/main.zip">Download NEON LIVE</a>
+        <a class="primary" href="tablet/">Open tablet player</a>
+        <a class="secondary" href="https://github.com/jeremyleungfotos-commits/neon-live/archive/refs/heads/main.zip">Download host app</a>
         <a class="secondary" href="#setup">Quick setup</a>
       </div>
     </div>
@@ -41,7 +43,7 @@
   </section>
   <section id="setup" class="setup">
     <h2>From download to projector</h2>
-    <p>This website provides the download and documentation. The playback server runs on the computer connected to the projector.</p>
+    <p>For playback right on the tablet, open the Tablet Player. For independent iPad control of a separate projector computer, install the host app.</p>
     <ol>
       <li><strong>Start the host.</strong> Install Node.js 22+ and FFmpeg with FFprobe. Extract the ZIP, then run <code>setup.bat</code> and <code>start.bat</code> on Windows.</li>
       <li><strong>Open the controller and display.</strong> On the host, open <code>http://localhost:8080/controller</code> to import media. Move <code>http://localhost:8080/display</code> to the projector and click it to initialize fullscreen playback.</li>
