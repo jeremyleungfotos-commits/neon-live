@@ -1,5 +1,5 @@
 import { createOutputSender } from './output-sync.js'
-import { createRemoteOutput, drawPairingCode } from './remote-output.js'
+import { createRemoteOutput, drawPairingCode } from './remote-output.js?v=pairing-2'
 
 const get = id => document.getElementById(id)
 const video = get('video')
