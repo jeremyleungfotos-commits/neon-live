@@ -1,8 +1,10 @@
-import { receiveOutput } from '../tablet/output-sync.js'
-import { connectRemoteOutput, parsePairing } from '../tablet/remote-output.js?v=pairing-2'
+import { receiveOutput } from '../tablet/output-sync.js?v=dashboard-3'
+import { connectRemoteOutput, parsePairing } from '../tablet/remote-output.js?v=dashboard-3'
+import { createFrameTransition } from '../tablet/transitions.js'
 
 const get = id => document.getElementById(id)
 const stage = get('stage')
+const transition = createFrameTransition(stage)
 const video = get('video')
 const image = get('image')
 const curtain = get('curtain')
@@ -29,6 +31,7 @@ function apply(frame) {
   }
   if (frame.cue !== cue) {
     if (frame.cue && !(frame.file instanceof Blob)) return
+    transition.hold(video.hidden ? image : video)
     cue = frame.cue
     video.pause()
     video.removeAttribute('src')
@@ -38,10 +41,16 @@ function apply(frame) {
     url = frame.file ? URL.createObjectURL(frame.file) : null
     video.hidden = frame.kind !== 'video'
     image.hidden = frame.kind !== 'image'
-    if (url) (frame.kind === 'video' ? video : image).src = url
+    if (url) {
+      const incoming = frame.kind === 'video' ? video : image
+      incoming.src = url
+      transition.reveal(incoming, frame.transition)
+    } else transition.clear()
   }
   currentFrame = frame
   if (!video.hidden) {
+    const rate = frame.speed
+    video.playbackRate = Number.isFinite(rate) && rate >= .25 && rate <= 4 ? rate : 1
     if (!frame.playing || frame.reverse) video.pause()
     position(frame)
     if (frame.playing && !frame.reverse && video.paused) video.play().catch(() => {})
