@@ -1,3 +1,5 @@
+import { createOutputSender } from './output-sync.js'
+
 const get = id => document.getElementById(id)
 const video = get('video')
 const image = get('image')
@@ -10,6 +12,16 @@ const app = {
   finished: false, tick: 0, imageTime: 0, imageStart: 0, timer: 0, generation: 0
 }
 let savedDatabase
+const sender = createOutputSender(() => ({
+  clip: app.current,
+  time: app.current?.kind === 'video' ? video.currentTime : 0,
+  playing: app.playing, reverse: app.reverse, blackout: !get('blackout-layer').hidden
+}))
+get('receiver').onclick = () => {
+  const receiver = new URL('../receiver/', location.href)
+  if (sender) receiver.searchParams.set('from', sender.id)
+  window.open(receiver, '_blank', 'noopener')
+}
 const showStatus = message => { get('status').textContent = message }
 const tell = error => showStatus(error.message || String(error))
 const clock = seconds => {
@@ -70,6 +82,7 @@ function paint() {
   if (!seeking) seek.value = canSeek ? video.currentTime : 0
   get('time').textContent = canSeek ? `${clock(video.currentTime)} / ${clock(video.duration)}` : clip?.kind === 'image' ? clock(clip.duration) : '0:00'
   for (const row of list.children) row.classList.toggle('active', row.dataset.id === clip?.id)
+  sender?.update()
 }
 function cards() {
   list.replaceChildren()
@@ -114,7 +127,7 @@ function stopTimers() {
   clearTimeout(app.timer)
   app.tick = app.timer = 0
 }
-function unload() {
+function unload({ broadcast = true } = {}) {
   stopTimers()
   ++app.generation
   app.playing = false
@@ -128,12 +141,12 @@ function unload() {
   app.url = null
   video.hidden = image.hidden = true
   get('empty').hidden = false
-  paint()
+  if (broadcast) paint()
 }
 function takeClip(clip) {
   if (!clip) return
   if (app.current === clip) return toggle()
-  unload()
+  unload({ broadcast: false })
   showStatus('')
   app.current = clip
   app.finished = false
@@ -310,6 +323,7 @@ get('blackout').onclick = () => {
   const layer = get('blackout-layer')
   layer.hidden = !layer.hidden
   get('blackout').setAttribute('aria-pressed', String(!layer.hidden))
+  sender?.update()
 }
 const output = get('output')
 get('fullscreen').onclick = async () => {
