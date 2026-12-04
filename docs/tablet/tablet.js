@@ -1,3 +1,4 @@
+import { loadProjects, nextCue } from './projects.js'
 import { createOutputSender } from './output-sync.js?v=dashboard-3'
 import { createFrameTransition, cut, defaultTransition, normalizeTransition, playTransition, transitionTypes } from './transitions.js'
 import { createPosters } from './posters.js'
@@ -17,6 +18,12 @@ const transitionFields = transitionDialog.querySelector('form').elements
 const exitDialog = get('exit-dialog')
 const posters = createPosters()
 const rows = new Map()
+const projectRows = new Map()
+const projectList = get('projects')
+const projectDialog = get('project-dialog')
+const projectName = get('project-name')
+const autoNextProject = get('advance-project')
+let editingProject = null
 for (const [id, label] of transitionTypes) transitionFields.type.add(new Option(label, id))
 let outgoing
 let drag
@@ -28,7 +35,9 @@ function updateDisplay() {
   get('pair-receiver').classList.toggle('connected', connected)
 }
 const app = {
-  clips: [], current: null, url: null, playing: false, cycle: 1, reverse: false,
+  projects: [], selected: null, onAirProject: null,
+  get clips() { return this.selected?.clips ?? [] },
+  current: null, url: null, playing: false, cycle: 1, reverse: false,
   finished: false, transition: cut, exit: '', frozen: false, elapsed: 0, started: 0, tick: 0, imageTime: 0, imageStart: 0, timer: 0, generation: 0
 }
 let savedDatabase
@@ -69,7 +78,12 @@ get('copy-pair').onclick = async () => {
     input.select()
   }
 }
-get('add-top').onclick = () => get('media-input').click()
+get('add-top').onclick = () => {
+  if (app.selected) get('media-input').click()
+  else editProject()
+}
+get('project-back').onclick = () => enterProject(null)
+autoNextProject.addEventListener('change', save)
 get('receiver').onclick = () => {
   const receiver = new URL('../receiver/', location.href)
   if (sender) receiver.searchParams.set('from', sender.id)
@@ -103,7 +117,11 @@ function dbOperation(mode, value) {
   }))
 }
 function save() {
-  const value = { clips: app.clips, advance: get('advance').checked }
+  const value = {
+    projects: app.projects.map(project => ({ ...project, clips: project.clips.map(clip => ({ ...clip })) })),
+    advance: get('advance').checked,
+    advanceProject: autoNextProject.checked
+  }
   savedDatabase = (savedDatabase || Promise.resolve()).catch(() => {}).then(() => dbOperation('readwrite', value))
   savedDatabase.catch(() => showStatus('The playlist can still play. This device could not save it for the next visit.'))
 }
@@ -122,11 +140,13 @@ function makeButton(label, title, handler) {
 }
 function paint() {
   const clip = app.current
-  get('current').textContent = clip ? clip.name + (clip.kind === 'video' && clip.loop !== 'off' ? ` · Loop ${app.cycle}/${clip.count || '∞'}${app.reverse ? ' · Reverse' : ''}` : '') : 'Select a cue to play.'
+  const onAirTitle = app.onAirProject && app.onAirProject !== app.selected ? app.onAirProject.name + ' · ' : ''
+  get('current').textContent = clip ? onAirTitle + clip.name + (clip.kind === 'video' && clip.loop !== 'off' ? ` · Loop ${app.cycle}/${clip.count || '∞'}${app.reverse ? ' · Reverse' : ''}` : '') : 'Select a cue to play.'
   get('play').textContent = app.playing ? 'Pause' : 'Play'
-  get('play').disabled = !app.clips.length || !!waitingForReceiver
-  get('previous').disabled = !app.clips.length
-  get('next').disabled = !app.clips.length
+  const transportClips = app.onAirProject?.clips || app.clips
+  get('play').disabled = !transportClips.length || !!waitingForReceiver
+  get('previous').disabled = !transportClips.length
+  get('next').disabled = !transportClips.length
   get('skip').disabled = !clip || !!waitingForReceiver || clip.kind === 'image' || clip.loop === 'off'
   get('exit-loop').disabled = get('skip').disabled
   get('freeze').disabled = !clip
@@ -137,6 +157,12 @@ function paint() {
   seek.max = canSeek ? video.duration : 1
   if (!seeking) seek.value = canSeek ? video.currentTime : 0
   get('time').textContent = canSeek ? `${clock(video.currentTime)} / ${clock(video.duration)}` : clip?.kind === 'image' ? clock(clip.duration) : '0:00'
+  for (const [project, row] of projectRows) {
+    const active = project === app.onAirProject && !!clip
+    row.node.classList.toggle('project-active', active)
+    row.live.hidden = !active
+    row.live.textContent = waitingForReceiver ? 'Loading' : app.playing ? '● LIVE' : 'On air · paused'
+  }
   for (const [id, ui] of rows) {
     const active = id === clip?.id
     ui.card.classList.toggle('active', active)
@@ -158,9 +184,147 @@ function paint() {
   remote.update()
 }
 
+function enterProject(project, focus = true) {
+  app.selected = project
+  get('view-title').textContent = project?.name ?? 'Projects'
+  get('project-back').hidden = !project
+  get('add-top').textContent = project ? '＋ Add Media' : '＋ New Project'
+  list.hidden = !project
+  projectList.hidden = !!project
+  if (project) {
+    projectRows.clear()
+    projectList.replaceChildren()
+    cards()
+  } else {
+    rows.clear()
+    list.replaceChildren()
+    showProjects()
+  }
+  if (focus) {
+    if (project) get('project-back').focus()
+    else get('add-top').focus()
+  }
+}
+
+function showProjects() {
+  projectList.replaceChildren()
+  projectRows.clear()
+  for (const project of app.projects) {
+    const cell = document.createElement('li')
+    cell.className = 'cue-cell'
+    const card = document.createElement('article')
+    card.className = 'project-card'
+    const open = makeButton('', `Open project ${project.name}`, () => enterProject(project))
+    open.className = 'project-open'
+    const cover = document.createElement('div')
+    cover.className = 'project-cover'
+    const clips = project.clips.slice(0, 4)
+    cover.dataset.count = clips.length
+    cover.setAttribute('aria-hidden', 'true')
+    for (const clip of clips) {
+      const tile = document.createElement('img')
+      tile.alt = ''
+      tile.hidden = true
+      posters.get(clip).then(src => {
+        if (src && tile.isConnected) { tile.src = src; tile.hidden = false }
+      })
+      cover.append(tile)
+    }
+    if (!clips.length) {
+      const folder = document.createElement('span')
+      folder.className = 'folder-icon'
+      cover.append(folder)
+    }
+    const caption = document.createElement('span')
+    caption.className = 'project-caption'
+    const title = document.createElement('strong')
+    title.textContent = project.name
+    const count = document.createElement('span')
+    count.textContent = `${project.clips.length} ${project.clips.length === 1 ? 'clip' : 'clips'}`
+    caption.append(title, count)
+    open.append(cover, caption)
+    const edit = makeButton('•••', `Edit project ${project.name}`, () => editProject(project))
+    edit.className = 'project-edit'
+    const live = document.createElement('span')
+    live.className = 'project-live'
+    live.hidden = true
+    card.append(open, edit, live)
+    cell.append(card)
+    projectRows.set(project, { node: card, live })
+    projectList.append(cell)
+  }
+  const cell = document.createElement('li')
+  cell.className = 'cue-cell add-cell'
+  cell.append(addCard('New Project', 'Create a project', () => editProject()))
+  projectList.append(cell)
+  paint()
+}
+
+function editProject(project = null) {
+  editingProject = project
+  const index = app.projects.indexOf(project)
+  get('project-dialog-title').textContent = project ? 'Edit Project' : 'New Project'
+  get('project-save').textContent = project ? 'Save Project' : 'Create Project'
+  get('project-order').hidden = !project
+  get('project-earlier').disabled = index <= 0
+  get('project-later').disabled = index >= app.projects.length - 1
+  projectName.setCustomValidity('')
+  projectName.value = project?.name ?? ''
+  projectDialog.returnValue = ''
+  projectDialog.showModal()
+}
+projectDialog.querySelector('form').onsubmit = event => {
+  if (event.submitter?.value === 'save' && !projectName.value.trim()) {
+    projectName.setCustomValidity('Enter a project name.')
+    projectName.reportValidity()
+    event.preventDefault()
+  }
+}
+projectName.oninput = () => projectName.setCustomValidity('')
+projectDialog.addEventListener('close', () => {
+  if (projectDialog.returnValue !== 'save') return
+  const name = projectName.value.trim()
+  if (!name) return
+  if (editingProject) {
+    editingProject.name = name
+    showProjects()
+  } else {
+    const project = { id: crypto.randomUUID(), name, clips: [] }
+    app.projects.push(project)
+    enterProject(project)
+  }
+  save()
+})
+function reorderProject(delta) {
+  const index = app.projects.indexOf(editingProject)
+  const target = index + delta
+  if (index < 0 || target < 0 || target >= app.projects.length) return
+  app.projects.splice(index, 1)
+  app.projects.splice(target, 0, editingProject)
+  projectDialog.close()
+  showProjects()
+  projectRows.get(editingProject)?.node.querySelector('.project-open').focus()
+  save()
+}
+get('project-earlier').onclick = () => reorderProject(-1)
+get('project-later').onclick = () => reorderProject(1)
+
+function addCard(text, name, onClick) {
+  const add = makeButton('', name, onClick)
+  add.className = 'cue-add'
+  const plus = document.createElement('span')
+  plus.textContent = '+'
+  plus.setAttribute('aria-hidden', 'true')
+  const label = document.createElement('span')
+  label.textContent = text
+  add.append(plus, label)
+  return add
+}
+
 function cards() {
   rows.clear()
   list.replaceChildren()
+  if (!app.selected) { showProjects(); return }
   app.clips.forEach((clip, index) => {
     const cell = document.createElement('li')
     cell.className = 'cue-cell'
@@ -234,15 +398,7 @@ function cards() {
   })
   const cell = document.createElement('li')
   cell.className = 'cue-cell add-cell'
-  const add = makeButton('', 'Add Media to playlist', () => get('media-input').click())
-  add.className = 'cue-add'
-  const plus = document.createElement('span')
-  plus.textContent = '+'
-  plus.setAttribute('aria-hidden', 'true')
-  const label = document.createElement('span')
-  label.textContent = 'Add Media'
-  add.append(plus, label)
-  cell.append(add)
+  cell.append(addCard('Add Media', 'Add Media to playlist', () => get('media-input').click()))
   list.append(cell)
   paint()
 }
@@ -380,6 +536,7 @@ function unload({ broadcast = true } = {}) {
   app.started = app.elapsed = 0
   app.reverse = false
   app.current = null
+  app.onAirProject = null
   waitingForReceiver = null
   video.pause()
   video.removeAttribute('src')
@@ -391,14 +548,15 @@ function unload({ broadcast = true } = {}) {
   get('empty').hidden = false
   if (broadcast) { stage.clear(); paint() }
 }
-function takeClip(clip) {
-  if (!clip) return
+function takeClip(clip, project = app.selected) {
+  if (!clip || !project) return
   if (app.current === clip) return toggle()
   const transition = app.current ? normalizeTransition(app.current.transition) : cut
   stage.hold(app.current?.kind === 'video' ? video : image)
   unload({ broadcast: false })
   showStatus('')
   app.current = clip
+  app.onAirProject = project
   app.transition = transition
   app.exit = ''
   app.finished = false
@@ -470,12 +628,19 @@ function toggle() {
   else resume()
 }
 function endCue() {
-  const next = app.clips[app.clips.indexOf(app.current) + 1]
   const action = app.current?.finish || 'auto'
   app.exit = ''
   if (action === 'blackout') setBlackout(true)
-  if (next && (action === 'next' || action === 'auto' && get('advance').checked)) takeClip(next)
-  else {
+  const follows = action === 'auto' || action === 'next'
+  const next = follows ? nextCue(app.projects, app.onAirProject, app.current, {
+    autoClip: action === 'next' || get('advance').checked,
+    autoProject: autoNextProject.checked
+  }) : null
+  if (next) {
+    const followView = app.selected === app.onAirProject && next.project !== app.selected
+    takeClip(next.clip, next.project)
+    if (followView) enterProject(next.project, false)
+  } else {
     pause()
     app.finished = true
     app.imageTime = 0
@@ -541,9 +706,11 @@ function reverseLeg() {
   paint()
 }
 function adjacent(delta) {
-  const index = app.clips.indexOf(app.current)
-  const target = index < 0 ? app.clips[delta < 0 ? app.clips.length - 1 : 0] : app.clips[index + delta]
-  if (target) takeClip(target)
+  const project = app.onAirProject ?? app.selected
+  if (!project) return
+  const index = project.clips.indexOf(app.current)
+  const target = index < 0 ? project.clips[delta < 0 ? project.clips.length - 1 : 0] : project.clips[index + delta]
+  if (target) takeClip(target, project)
 }
 let editing
 let seeking = false
@@ -600,7 +767,7 @@ get('remove-cue').onclick = () => {
   if (!editing) return
   if (app.current === editing) unload()
   posters.remove(editing.id)
-  app.clips = app.clips.filter(item => item !== editing)
+  app.selected.clips = app.clips.filter(item => item !== editing)
   settings.close()
   cards()
   save()
@@ -627,6 +794,7 @@ settings.addEventListener('close', () => {
   save()
 })
 get('media-input').addEventListener('change', event => {
+  if (!app.selected) return
   const files = Array.from(event.target.files)
   const accepted = files.map(file => ({ file, kind: mediaKind(file) })).filter(item => item.kind)
   if (files.length !== accepted.length) showStatus('Some files were skipped. Choose videos or supported images.')
@@ -735,13 +903,14 @@ document.addEventListener('keydown', event => {
 get('media-input').disabled = true
 try {
   const value = await dbOperation('readonly')
-  if (value) {
-    app.clips = value.clips
-    get('advance').checked = value.advance
-  }
+  app.projects = loadProjects(value)
+  get('advance').checked = value?.advance !== false
+  autoNextProject.checked = value?.advanceProject === true
+  if (value && !Array.isArray(value.projects) && app.projects.length) save()
 } catch {
   showStatus('Device storage is unavailable. Media can play during this visit.')
 } finally {
   get('media-input').disabled = false
-  cards()
+  get('add-top').disabled = false
+  enterProject(null, false)
 }

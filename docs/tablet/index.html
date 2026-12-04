@@ -11,21 +11,26 @@
 <link rel="apple-touch-icon" href="../icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="../site.css">
-<link rel="stylesheet" href="tablet.css?v=dashboard-3">
-<script type="module" src="tablet.js?v=dashboard-3"></script>
+<link rel="stylesheet" href="tablet.css?v=projects-1">
+<script type="module" src="tablet.js?v=projects-1"></script>
 </head>
 <body>
 <header class="dashboard-header">
   <a class="brand" href="../"><img src="../icon.png" width="40" height="40" alt="">NEON <strong>LIVE</strong></a>
-  <h1 id="playlist-heading"><span aria-hidden="true">☷</span> Playlist</h1>
+  <div class="dashboard-title">
+    <button id="project-back" type="button" hidden>← Projects</button>
+    <h1 id="playlist-heading"><span aria-hidden="true">☷</span> <span id="view-title">Projects</span></h1>
+  </div>
   <div class="header-actions">
     <button id="pair-receiver" type="button"><span class="display-dot"></span><span id="display-status">Connect display</span></button>
-    <button class="primary add-top" id="add-top" type="button">＋ Add Media</button>
+    <button class="primary add-top" id="add-top" type="button" disabled>＋ New Project</button>
   </div>
   <input class="visually-hidden" id="media-input" type="file" aria-label="Choose media files" accept="video/*,image/jpeg,image/png,image/webp,image/avif,image/gif" multiple>
 </header>
 <main class="dashboard">
-  <ol id="playlist" aria-labelledby="playlist-heading"></ol>
+  <label class="autoplay project-advance"><input type="checkbox" id="advance-project"> Auto next project</label>
+  <ol id="projects" aria-labelledby="playlist-heading"></ol>
+  <ol id="playlist" aria-labelledby="playlist-heading" hidden></ol>
   <details id="monitor" class="program">
     <summary>Program &amp; playback <span id="current">Select a cue to play.</span></summary>
     <div id="output">
@@ -44,6 +49,20 @@
   </div>
   <p id="status" role="status"></p>
 </main>
+<dialog id="project-dialog" aria-labelledby="project-dialog-title">
+  <form method="dialog">
+    <h2 id="project-dialog-title">New Project</h2>
+    <div class="fields">
+      <label for="project-name">Project name</label>
+      <input id="project-name" name="name" placeholder="DJ 1" maxlength="80" required>
+    </div>
+    <div id="project-order" class="transport" hidden>
+      <button id="project-earlier" type="button">Move earlier</button>
+      <button id="project-later" type="button">Move later</button>
+    </div>
+    <div class="transport"><button value="cancel" formnovalidate>Cancel</button><button class="primary" value="save" id="project-save">Create Project</button></div>
+  </form>
+</dialog>
 <dialog id="pairing">
   <h2>Connect a Receiver</h2>
   <p id="pair-state" role="status"></p>
