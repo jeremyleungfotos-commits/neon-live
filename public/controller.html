@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101116"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>NEON LIVE Controller</title>
+<link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icons/180.png"><link rel="icon" href="/icons/192.png">
+<link rel="stylesheet" href="/style.css"><script type="module" src="/controller.js"></script>
+</head><body>
+<header class="topbar">
+<a class="brand" href="/"><span class="brand-mark">▷</span><span>NEON <b>LIVE</b></span></a>
+<span class="divider"></span>
+<button id="playlist-menu" class="flat top-section" type="button">☷ &nbsp; Playlist <small>⌄</small></button>
+<div class="top-right">
+<button id="connection" class="flat connection" type="button" aria-label="Connection status"><i></i><span>Connecting</span></button>
+<button id="live-mode" class="secondary" type="button" aria-pressed="false">Live Event</button>
+<button id="settings" class="icon-button" type="button" data-icon="settings" aria-label="Settings"></button>
+<button id="add" class="primary" type="button"><span aria-hidden="true">＋</span> Add Media</button>
+</div>
+</header>
+<main id="controller" class="dashboard">
+<div class="playlist-head">
+<div><h1 id="playlist-name">Playlist</h1><div id="playlist-meta" class="muted"></div></div>
+<div class="head-tools">
+<button id="quick-launch" class="secondary" type="button">Quick Launch</button>
+<button id="library" class="secondary" type="button">Media Library</button>
+<label class="layout"><span class="sr-only">Grid layout</span><select id="layout"><option value="auto">Auto grid</option><option value="2">2 columns</option><option value="3">3 columns</option><option value="4">4 columns</option><option value="compact">Compact</option><option value="list">List</option></select></label>
+</div>
+</div>
+<div id="warning" class="warning" hidden role="status"></div>
+<div id="grid" class="grid" aria-label="Ordered playlist"></div>
+</main>
+<footer class="transport" aria-label="Live playback controls">
+<button id="program-button" class="on-air flat" type="button" aria-label="Open program monitor"><span id="program-badge" class="mini-badge">STANDBY</span><div><strong id="program-name">No cue on air</strong><small id="program-detail"></small></div></button>
+<div class="play-controls">
+<button class="icon-button" data-icon="previous" data-transport="previous" title="Previous cue" aria-label="Previous cue"></button>
+<button id="transport-toggle" class="transport-play" data-icon="play" data-transport="toggle" title="Play or pause" aria-label="Play or pause"></button>
+<button class="icon-button" data-icon="next" data-transport="next" title="Next cue" aria-label="Next cue"></button>
+<label><span class="sr-only">Playback speed</span><select id="speed"><option>.25</option><option>.5</option><option>.75</option><option value="1" selected>1×</option><option>1.25</option><option>1.5</option><option>2</option><option>3</option><option>4</option></select></label>
+</div>
+<div class="live-controls">
+<button class="secondary" data-transport="skipLoop" type="button">Skip Loop</button>
+<button class="secondary" id="exit-loop" type="button">Exit Loop</button>
+<button class="secondary" id="more-live" type="button" aria-label="More playback controls">•••</button>
+<button class="secondary" data-transport="freeze" type="button" aria-pressed="false">Freeze</button>
+<button class="blackout" data-transport="blackout" type="button" aria-pressed="false">Blackout</button>
+</div>
+</footer>
+<dialog id="dialog"><div id="dialog-content"></div></dialog>
+<dialog id="pairing"><form id="pair-form"><h2>Pair with the host</h2><p>Enter the six-digit code shown in Host Management.</p><label>Pairing code<input name="pin" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required></label><p id="pair-error" role="status"></p><button class="primary">Connect</button></form></dialog>
+<aside id="uploads" class="upload-box" hidden aria-label="Upload queue"></aside>
+<div id="toast" role="status" hidden></div>
+<input id="file" type="file" multiple accept="video/*,image/png,image/jpeg,image/webp,image/gif,image/avif,.mkv,.avi" hidden>
+<input id="folder" type="file" multiple webkitdirectory hidden>
+<input id="import" type="file" accept=".json,application/json" hidden>
+</body></html>

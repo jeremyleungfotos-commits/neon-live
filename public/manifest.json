@@ -1,0 +1,15 @@
+{
+  "id": "/controller",
+  "name": "NEON LIVE",
+  "short_name": "NEON LIVE",
+  "description": "Local event visuals and live playback control",
+  "start_url": "/controller",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0d0e12",
+  "theme_color": "#101116",
+  "icons": [
+    { "src": "/icons/192.png", "type": "image/png", "sizes": "192x192", "purpose": "any" },
+    { "src": "/icons/512.png", "type": "image/png", "sizes": "512x512", "purpose": "any maskable" }
+  ]
+}

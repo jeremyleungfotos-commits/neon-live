@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#101116"><title>NEON LIVE Host</title><link rel="stylesheet" href="/style.css"><script type="module" src="/host.js"></script></head>
+<body><header class="topbar"><a class="brand" href="/"><span class="brand-mark">▷</span><span>NEON <b>LIVE</b></span></a><span class="divider"></span><span class="top-section">Host Management</span><div class="top-right"><a class="secondary" href="/controller">Controller</a><a class="primary" href="/display" target="_blank" rel="noopener">Open Display ↗</a></div></header>
+<main class="host dashboard"><h1>Host Management</h1><p id="status" role="status"></p><div id="host-content" hidden>
+<div class="host-grid">
+<section class="panel"><h2>Connect a controller</h2><div class="pair-card"><img id="qr" width="152" height="152" alt="QR code for Controller Mode"><div><div class="muted">Pairing code</div><strong id="pin"></strong><div id="urls"></div></div></div><p id="network-hint" class="muted"></p><button id="revoke" class="secondary">Revoke paired devices</button></section>
+<section class="panel"><h2>Event readiness</h2><div class="action-row"><button id="check" class="primary">Run checks</button><button id="prepare" class="secondary">Prepare All Media</button><button id="restore" class="secondary">Restore cue</button></div><div id="readiness" class="muted"></div></section>
+<section class="panel"><h2>Diagnostics</h2><dl id="diagnostics"></dl></section>
+<section class="panel"><h2>Processing</h2><div id="jobs"></div></section>
+<section class="panel"><h2>Media storage</h2><div id="media"></div></section>
+<section class="panel"><h2>Configuration</h2><div class="action-row"><a class="secondary" href="/api/export/event" download>Export event</a><button id="restore-config" class="secondary">Import event</button><input id="config" type="file" accept=".json" hidden></div><h3>Host log</h3><div id="logs" class="muted"></div></section>
+</div></div></main></body></html>
