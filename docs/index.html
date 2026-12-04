@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="NEON LIVE is a local visual playback system for events. Organize clips, run loops, and control projector output from an iPad or laptop.">
+<meta name="theme-color" content="#111216">
+<title>NEON LIVE · Event Visuals</title>
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="icon.png" width="32" height="32" alt="">NEON <strong>LIVE</strong></a>
+    <nav aria-label="Main navigation">
+      <a href="#setup">Setup</a>
+      <a href="https://github.com/jeremyleungfotos-commits/neon-live">GitHub</a>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <h1>Live visuals.<br><em>One dashboard.</em></h1>
+      <p>Build your playlist, cue the next clip, and control the projector from an iPad or laptop. Media plays from the local host, so the show can continue when the controller disconnects.</p>
+      <div class="buttons">
+        <a class="primary" href="https://github.com/jeremyleungfotos-commits/neon-live/archive/refs/heads/main.zip">Download NEON LIVE</a>
+        <a class="secondary" href="#setup">Quick setup</a>
+      </div>
+    </div>
+    <figure>
+      <img src="dashboard.webp" width="1350" height="848" alt="NEON LIVE controller with five media cards, a highlighted live cue, a loop counter and transition controls">
+      <figcaption>Controller with test media</figcaption>
+    </figure>
+  </section>
+  <section class="features" aria-label="Playback features">
+    <article><h2>Playlists and cues</h2><p>Reorder media cards, preview upcoming cues, and set transitions between clips.</p></article>
+    <article><h2>Ping-Pong loops</h2><p>Play a clip forward and backward. Set a loop count, track it in the controller, or skip a repetition live.</p></article>
+    <article><h2>Clean projector output</h2><p>Use a separate fullscreen display with freeze, blackout, and a fallback cue.</p></article>
+  </section>
+  <section id="setup" class="setup">
+    <h2>From download to projector</h2>
+    <p>This website provides the download and documentation. The playback server runs on the computer connected to the projector.</p>
+    <ol>
+      <li><strong>Start the host.</strong> Install Node.js 22+ and FFmpeg with FFprobe. Extract the ZIP, then run <code>setup.bat</code> and <code>start.bat</code> on Windows.</li>
+      <li><strong>Open the controller and display.</strong> On the host, open <code>http://localhost:8080/controller</code> to import media. Move <code>http://localhost:8080/display</code> to the projector and click it to initialize fullscreen playback.</li>
+      <li><strong>Connect the iPad.</strong> Join the host’s network. Scan the QR code in Host Management and enter the pairing code. To pin the controller, use Safari’s <b>Add to Home Screen</b>.</li>
+    </ol>
+    <div class="buttons">
+      <a class="secondary" href="https://github.com/jeremyleungfotos-commits/neon-live#readme">Full setup guide</a>
+      <a class="secondary" href="https://github.com/jeremyleungfotos-commits/neon-live/blob/main/EVENT_CHECKLIST.md">Event checklist</a>
+    </div>
+  </section>
+</main>
+<footer class="wrap"><span>NEON LIVE</span><a href="https://github.com/jeremyleungfotos-commits/neon-live">Source and documentation</a></footer>
+</body>
+</html>
