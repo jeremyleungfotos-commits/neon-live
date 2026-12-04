@@ -14,7 +14,7 @@ NEON LIVE runs an event playlist on a projector connected to the host laptop. Th
 6. Scan the QR code shown in Host Management with the iPad, or enter the printed LAN controller URL. Pair using the six-digit code.
 7. Choose fallback media in Controller Settings. Run **Prepare All Media** and **Run checks** in Host Management. Rehearse, enable **Live Event**, and take the first cue.
 
-On macOS and Linux run `./setup.sh` followed by `./start.sh`. The equivalent commands are `npm ci --omit=dev` and `npm start`. Localhost authorizes the host interface.
+On macOS and Linux run `sh ./setup.sh` followed by `sh ./start.sh`. The equivalent commands are `npm ci --omit=dev` and `npm start`. Localhost authorizes the host interface.
 
 ## Projector and kiosk
 
