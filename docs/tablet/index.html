@@ -11,20 +11,23 @@
 <link rel="apple-touch-icon" href="../icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="../site.css">
-<link rel="stylesheet" href="tablet.css?v=pairing-2">
-<script type="module" src="tablet.js?v=pairing-2"></script>
+<link rel="stylesheet" href="tablet.css?v=dashboard-3">
+<script type="module" src="tablet.js?v=dashboard-3"></script>
 </head>
 <body>
-<header class="site-header">
-  <div class="wrap">
-    <a class="brand" href="../"><img src="../icon.png" width="32" height="32" alt="">NEON <strong>LIVE</strong></a>
-    <label class="button primary" for="media-input">Add media</label>
-    <input class="visually-hidden" id="media-input" type="file" accept="video/*,image/jpeg,image/png,image/webp,image/avif,image/gif" multiple>
+<header class="dashboard-header">
+  <a class="brand" href="../"><img src="../icon.png" width="40" height="40" alt="">NEON <strong>LIVE</strong></a>
+  <h1 id="playlist-heading"><span aria-hidden="true">☷</span> Playlist</h1>
+  <div class="header-actions">
+    <button id="pair-receiver" type="button"><span class="display-dot"></span><span id="display-status">Connect display</span></button>
+    <button class="primary add-top" id="add-top" type="button">＋ Add Media</button>
   </div>
+  <input class="visually-hidden" id="media-input" type="file" aria-label="Choose media files" accept="video/*,image/jpeg,image/png,image/webp,image/avif,image/gif" multiple>
 </header>
-<main class="wrap tablet">
-  <section class="program" aria-labelledby="program-heading">
-    <div class="section-head"><div><h1 id="program-heading">Dashboard</h1><p id="current">Select a cue to play.</p></div><div class="transport"><button id="pair-receiver">Connect another device</button><button id="receiver">Open receiver</button><button id="fullscreen" disabled>Fullscreen output</button></div></div>
+<main class="dashboard">
+  <ol id="playlist" aria-labelledby="playlist-heading"></ol>
+  <details id="monitor" class="program">
+    <summary>Program &amp; playback <span id="current">Select a cue to play.</span></summary>
     <div id="output">
       <video id="video" playsinline preload="metadata" hidden></video>
       <img id="image" alt="" hidden>
@@ -32,16 +35,14 @@
       <p id="empty">Add a video or image from this device.</p>
     </div>
     <div class="seek-row"><input type="range" id="seek" aria-label="Playback position" min="0" max="1" step=".01" value="0" disabled><output id="time">0:00</output></div>
-    <div class="transport">
-      <button id="previous" disabled>Previous</button><button id="play" disabled>Play</button><button id="next" disabled>Next</button><button id="skip" disabled>Skip loop</button><button id="blackout" aria-pressed="false">Blackout</button>
-    </div>
-    <p id="status" role="status"></p>
-  </section>
-  <section class="playlist" aria-labelledby="playlist-heading">
-    <div class="section-head"><h2 id="playlist-heading">Playlist</h2><label class="autoplay"><input type="checkbox" id="advance" checked> Auto next</label></div>
-    <ol id="playlist"></ol>
-    <p id="intro">Media is sent to a Receiver when you pair it. For large files or a local network setup, use the <a href="../#setup">projector host setup</a>.</p>
-  </section>
+  </details>
+  <div class="transport playback-bar">
+      <button id="previous" disabled>Previous</button><button id="play" disabled>Play</button><button id="next" disabled>Next</button>
+      <button id="skip" disabled>Skip loop</button><button id="exit-loop" disabled>Exit loop</button><button id="blackout" aria-pressed="false">Blackout</button>
+      <button id="freeze" aria-pressed="false" disabled>Freeze</button><button id="receiver">Open receiver</button><button id="fullscreen" disabled>Fullscreen output</button>
+      <label class="autoplay"><input type="checkbox" id="advance" checked> Auto next</label>
+  </div>
+  <p id="status" role="status"></p>
 </main>
 <dialog id="pairing">
   <h2>Connect a Receiver</h2>
@@ -62,9 +63,44 @@
       <label>Cue name <input id="cue-name" name="name" required maxlength="140"></label>
       <label id="loop-field">Loop type <select id="loop-type" name="loop"><option value="off">Off</option><option value="normal">Normal</option><option value="pingpong">Ping-Pong</option></select></label>
       <label id="count-field">Loop count (0 = infinite) <input id="loop-count" name="count" type="number" inputmode="numeric" min="0" max="999" required></label>
+      <details id="loop-advanced">
+        <summary>Loop range and playback</summary>
+        <label>Start at (seconds) <input name="start" type="number" min="0" step=".1" required></label>
+        <div class="transport"><button id="mark-start" type="button">Set start here</button><button id="mark-end" type="button">Set end here</button><button id="reset-range" type="button">Reset range</button></div>
+        <label>End at (0 = end of video) <input name="end" type="number" min="0" step=".1" required></label>
+        <label>Loop for (seconds, 0 = use count) <input name="seconds" type="number" min="0" max="86400" step="1" required></label>
+        <label>At time limit <select name="timeExit"><option value="cycle">Finish loop</option><option value="direction">Finish direction</option><option value="now">Exit now</option></select></label>
+        <label>Playback speed <input name="speed" type="number" min=".25" max="4" step=".25" required></label>
+        <label>After loop <select name="finish"><option value="auto">Use Auto next</option><option value="next">Take next cue</option><option value="hold">Hold frame</option><option value="blackout">Blackout</option></select></label>
+      </details>
       <label id="duration-field">Image time in seconds <input id="image-duration" name="duration" type="number" inputmode="numeric" min="1" max="3600" required></label>
     </div>
+    <div class="transport"><button id="move-up" type="button">Move up</button><button id="move-down" type="button">Move down</button><button id="remove-cue" type="button">Remove</button></div>
     <div class="transport"><button value="cancel" formnovalidate>Cancel</button><button value="save" class="primary">Save cue</button></div>
+  </form>
+</dialog>
+<dialog id="transition-dialog">
+  <form method="dialog">
+    <h2 id="transition-heading">Transition</h2>
+    <div class="fields">
+      <label for="transition-type">Type</label><select id="transition-type" name="type"></select>
+      <label>Duration (seconds) <input name="duration" type="number" min="0" max="10" step=".1" required></label>
+      <label>Easing <select name="easing"><option value="ease-in-out">Ease in/out</option><option value="linear">Linear</option><option value="ease-in">Ease in</option><option value="ease-out">Ease out</option><option value="ease">Ease</option></select></label>
+    </div>
+    <div id="transition-preview" class="transition-preview" aria-label="Transition preview"><span></span></div>
+    <details id="copy-options">
+      <summary>Copy to other transitions</summary>
+      <div id="transition-targets"></div>
+      <button id="copy-transitions" type="button">Apply to selected</button>
+    </details>
+    <div class="transport"><button id="preview-transition" type="button">Preview</button><button id="reset-transition" type="button">Reset</button><button id="all-transitions" type="button">Apply to all</button></div>
+    <div class="transport"><button value="cancel" formnovalidate>Cancel</button><button class="primary" value="save">Apply</button></div>
+  </form>
+</dialog>
+<dialog id="exit-dialog">
+  <form method="dialog">
+    <h2>Exit loop</h2>
+    <div class="transport"><button value="now">Exit now</button><button value="direction">Finish direction</button><button value="cycle">Finish loop</button><button value="cancel">Cancel</button></div>
   </form>
 </dialog>
 </body>

@@ -86,6 +86,7 @@ export function createRemoteOutput(read, status, receiverLink, ready) {
     const now = performance.now()
     const frame = {
       type: 'frame', cue: clip?.id ?? null, time: current.time,
+      transition: current.transition, speed: current.speed,
       playing: current.playing, reverse: current.reverse, blackout: current.blackout
     }
     const changed = !lastFrame || ['cue', 'playing', 'reverse', 'blackout'].some(key => frame[key] !== lastFrame[key])

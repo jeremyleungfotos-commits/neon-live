@@ -1,6 +1,6 @@
 const channelName = 'neon-live-output-v1'
 
-export function createOutputSender(read) {
+export function createOutputSender(read, connectionStatus = () => {}) {
   if (!globalThis.BroadcastChannel) return null
   const channel = new BroadcastChannel(channelName)
   const id = crypto.randomUUID()
@@ -14,6 +14,7 @@ export function createOutputSender(read) {
     const clip = current.clip
     const state = {
       type: 'output', sender: id, cue: clip?.id ?? null, kind: clip?.kind ?? null,
+      transition: current.transition, speed: current.speed,
       time: current.time, playing: current.playing, reverse: current.reverse, blackout: current.blackout
     }
     const changed = !previous || ['cue', 'playing', 'reverse', 'blackout'].some(key => state[key] !== previous[key])
@@ -29,6 +30,7 @@ export function createOutputSender(read) {
       })
       session.cue = state.cue
     }
+    connectionStatus(viewers.size > 0)
     previous = state
     sampled = now
   }
@@ -37,6 +39,7 @@ export function createOutputSender(read) {
     if (!data || typeof data.viewer !== 'string' || (data.sender && data.sender !== id)) return
     if (data.type === 'receiver-leave') {
       viewers.delete(data.viewer)
+      connectionStatus(viewers.size > 0)
     } else if (data.type === 'receiver-hello') {
       viewers.set(data.viewer, { seen: performance.now(), cue: null })
       update(true)
