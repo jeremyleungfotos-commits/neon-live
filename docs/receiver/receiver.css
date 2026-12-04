@@ -6,3 +6,8 @@ html,body,#stage{width:100%;height:100%;overflow:hidden;background:#000}
 #setup h1{font-size:clamp(1.65rem,5vw,3rem);margin-bottom:.75rem}
 .buttons button{border:0;border-radius:9px;min-height:48px;padding:.55rem .95rem;font:inherit;font-weight:710;cursor:pointer}
 [hidden]{display:none!important}
+#pair-form{margin-top:.8rem}
+#pair-form label{display:block;color:var(--muted)}
+#pair-form input,#pair-form button{min-height:44px;border:1px solid var(--border);border-radius:8px;padding:.5rem .65rem;font:inherit;color:var(--text);background:#111216;margin-top:.35rem}
+#pair-form input{display:block;width:100%}
+#pair-form button{cursor:pointer}
