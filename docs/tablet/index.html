@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111216">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>NEON LIVE · Tablet</title>
+<link rel="icon" href="../icon.png">
+<link rel="apple-touch-icon" href="../icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="../site.css">
+<link rel="stylesheet" href="tablet.css">
+<script type="module" src="tablet.js"></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="../"><img src="../icon.png" width="32" height="32" alt="">NEON <strong>LIVE</strong></a>
+    <label class="button primary" for="media-input">Add media</label>
+    <input class="visually-hidden" id="media-input" type="file" accept="video/*,image/jpeg,image/png,image/webp,image/avif,image/gif" multiple>
+  </div>
+</header>
+<main class="wrap tablet">
+  <section class="program" aria-labelledby="program-heading">
+    <div class="section-head"><div><h1 id="program-heading">Tablet Player</h1><p id="current">Select a cue to play.</p></div><button id="fullscreen" disabled>Fullscreen output</button></div>
+    <div id="output">
+      <video id="video" playsinline preload="metadata" hidden></video>
+      <img id="image" alt="" hidden>
+      <div id="blackout-layer" hidden></div>
+      <p id="empty">Add a video or image from this device.</p>
+    </div>
+    <div class="seek-row"><input type="range" id="seek" aria-label="Playback position" min="0" max="1" step=".01" value="0" disabled><output id="time">0:00</output></div>
+    <div class="transport">
+      <button id="previous" disabled>Previous</button><button id="play" disabled>Play</button><button id="next" disabled>Next</button><button id="skip" disabled>Skip loop</button><button id="blackout" aria-pressed="false">Blackout</button>
+    </div>
+    <p id="status" role="status"></p>
+  </section>
+  <section class="playlist" aria-labelledby="playlist-heading">
+    <div class="section-head"><h2 id="playlist-heading">Playlist</h2><label class="autoplay"><input type="checkbox" id="advance" checked> Auto next</label></div>
+    <ol id="playlist"></ol>
+    <p id="intro">Media stays on this device. For a separate display, use screen mirroring or the <a href="../#setup">projector host setup</a>.</p>
+  </section>
+</main>
+<dialog id="settings">
+  <form method="dialog">
+    <h2>Cue settings</h2>
+    <div class="fields">
+      <label>Cue name <input id="cue-name" name="name" required maxlength="140"></label>
+      <label id="loop-field">Loop type <select id="loop-type" name="loop"><option value="off">Off</option><option value="normal">Normal</option><option value="pingpong">Ping-Pong</option></select></label>
+      <label id="count-field">Loop count (0 = infinite) <input id="loop-count" name="count" type="number" inputmode="numeric" min="0" max="999" required></label>
+      <label id="duration-field">Image time in seconds <input id="image-duration" name="duration" type="number" inputmode="numeric" min="1" max="3600" required></label>
+    </div>
+    <div class="transport"><button value="cancel" formnovalidate>Cancel</button><button value="save" class="primary">Save cue</button></div>
+  </form>
+</dialog>
+</body>
+</html>
