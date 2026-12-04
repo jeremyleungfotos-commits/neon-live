@@ -1,4 +1,5 @@
 import { createOutputSender } from './output-sync.js'
+import { createRemoteOutput, drawPairingCode } from './remote-output.js'
 
 const get = id => document.getElementById(id)
 const video = get('video')
@@ -12,11 +13,40 @@ const app = {
   finished: false, tick: 0, imageTime: 0, imageStart: 0, timer: 0, generation: 0
 }
 let savedDatabase
-const sender = createOutputSender(() => ({
+const outputState = () => ({
   clip: app.current,
   time: app.current?.kind === 'video' ? video.currentTime : 0,
   playing: app.playing, reverse: app.reverse, blackout: !get('blackout-layer').hidden
-}))
+})
+const sender = createOutputSender(outputState)
+const pairing = get('pairing')
+let waitingForReceiver = null
+const remote = createRemoteOutput(outputState, text => {
+  get('pair-state').textContent = text
+  get('pair-receiver').title = text
+}, link => {
+  get('pair-code').hidden = !link
+  get('pair-link').value = link
+  if (link) drawPairingCode(get('pair-qr'), link).catch(() => {})
+}, cue => {
+  if (!waitingForReceiver || cue && cue !== waitingForReceiver || !app.current) return
+  waitingForReceiver = null
+  showStatus('')
+  resume()
+})
+get('pair-receiver').onclick = () => { pairing.showModal(); remote.open() }
+get('close-pair').onclick = () => pairing.close()
+get('reset-pair').onclick = () => remote.close()
+get('copy-pair').onclick = async () => {
+  const input = get('pair-link')
+  try {
+    await navigator.clipboard.writeText(input.value)
+    get('pair-state').textContent = 'Link copied. Open it on the other device.'
+  } catch {
+    input.focus()
+    input.select()
+  }
+}
 get('receiver').onclick = () => {
   const receiver = new URL('../receiver/', location.href)
   if (sender) receiver.searchParams.set('from', sender.id)
@@ -71,7 +101,7 @@ function paint() {
   const clip = app.current
   get('current').textContent = clip ? clip.name + (clip.kind === 'video' && clip.loop !== 'off' ? ` · Loop ${app.cycle}/${clip.count || '∞'}${app.reverse ? ' · Reverse' : ''}` : '') : 'Select a cue to play.'
   get('play').textContent = app.playing ? 'Pause' : 'Play'
-  get('play').disabled = !app.clips.length
+  get('play').disabled = !app.clips.length || !!waitingForReceiver
   get('previous').disabled = !app.clips.length
   get('next').disabled = !app.clips.length
   get('skip').disabled = !clip || clip.kind === 'image' || clip.loop === 'off'
@@ -83,6 +113,7 @@ function paint() {
   get('time').textContent = canSeek ? `${clock(video.currentTime)} / ${clock(video.duration)}` : clip?.kind === 'image' ? clock(clip.duration) : '0:00'
   for (const row of list.children) row.classList.toggle('active', row.dataset.id === clip?.id)
   sender?.update()
+  remote.update()
 }
 function cards() {
   list.replaceChildren()
@@ -133,6 +164,7 @@ function unload({ broadcast = true } = {}) {
   app.playing = false
   app.reverse = false
   app.current = null
+  waitingForReceiver = null
   video.pause()
   video.removeAttribute('src')
   video.load()
@@ -161,7 +193,15 @@ function takeClip(clip) {
     video.src = app.url
     video.hidden = false
   }
-  resume()
+  if (remote.canPrepare(clip)) {
+    waitingForReceiver = clip.id
+    video.muted = true
+    showStatus('Sending this cue to the receiver…')
+    paint()
+  } else {
+    video.muted = false
+    resume()
+  }
 }
 function resume() {
   if (!app.current) return
@@ -324,6 +364,7 @@ get('blackout').onclick = () => {
   layer.hidden = !layer.hidden
   get('blackout').setAttribute('aria-pressed', String(!layer.hidden))
   sender?.update()
+  remote.update()
 }
 const output = get('output')
 get('fullscreen').onclick = async () => {

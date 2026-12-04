@@ -24,7 +24,7 @@
 </header>
 <main class="wrap tablet">
   <section class="program" aria-labelledby="program-heading">
-    <div class="section-head"><div><h1 id="program-heading">Dashboard</h1><p id="current">Select a cue to play.</p></div><div class="transport"><button id="receiver">Open receiver</button><button id="fullscreen" disabled>Fullscreen output</button></div></div>
+    <div class="section-head"><div><h1 id="program-heading">Dashboard</h1><p id="current">Select a cue to play.</p></div><div class="transport"><button id="pair-receiver">Connect another device</button><button id="receiver">Open receiver</button><button id="fullscreen" disabled>Fullscreen output</button></div></div>
     <div id="output">
       <video id="video" playsinline preload="metadata" hidden></video>
       <img id="image" alt="" hidden>
@@ -40,9 +40,21 @@
   <section class="playlist" aria-labelledby="playlist-heading">
     <div class="section-head"><h2 id="playlist-heading">Playlist</h2><label class="autoplay"><input type="checkbox" id="advance" checked> Auto next</label></div>
     <ol id="playlist"></ol>
-    <p id="intro">Media stays on this device. Open a receiver window in this browser, mirror the screen, or use the <a href="../#setup">projector host setup</a>.</p>
+    <p id="intro">Media is sent to a Receiver when you pair it. For large files or a local network setup, use the <a href="../#setup">projector host setup</a>.</p>
   </section>
 </main>
+<dialog id="pairing">
+  <h2>Connect a Receiver</h2>
+  <p id="pair-state" role="status"></p>
+  <p>Pair one receiver. Media files up to 128 MiB play on the receiver without audio.</p>
+  <div id="pair-code" hidden>
+    <canvas id="pair-qr" width="216" height="216" role="img" aria-label="QR code for the receiver link"></canvas>
+    <p>Scan the QR code or open the link on the receiver device. Keep this dashboard tab open.</p>
+    <label>Private receiver link <input id="pair-link" readonly></label>
+    <button id="copy-pair">Copy link</button>
+  </div>
+  <div class="transport"><button id="close-pair">Done</button><button id="reset-pair">Disconnect</button></div>
+</dialog>
 <dialog id="settings">
   <form method="dialog">
     <h2>Cue settings</h2>
